@@ -1,18 +1,43 @@
-# Course Q&A Agent
+<div align="center">
 
-**An AI course assistant that answers from approved class materials — with verified source citations, not guesses.**
+<img src="docs/assets/hero-banner.png" alt="Course Q&A Agent — Grounded AI Assistant with Verified Source Citations" width="100%" />
+
+<p>
+  <strong>An AI course assistant that answers from approved class materials — with verified source citations, not guesses.</strong>
+</p>
+
+<p>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1F3A5F?style=flat-square&labelColor=0F172A&logo=nextdotjs&logoColor=white" alt="Next.js 16" /></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-1F3A5F?style=flat-square&labelColor=0F172A&logo=react&logoColor=61DAFB" alt="React 19" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5-1F3A5F?style=flat-square&labelColor=0F172A&logo=typescript&logoColor=3178C6" alt="TypeScript 5" /></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-0.142-1F3A5F?style=flat-square&labelColor=0F172A&logo=fastapi&logoColor=009688" alt="FastAPI" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12-1F3A5F?style=flat-square&labelColor=0F172A&logo=python&logoColor=3776AB" alt="Python 3.12" /></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-1F3A5F?style=flat-square&labelColor=0F172A&logo=postgresql&logoColor=4169E1" alt="PostgreSQL 16" /></a>
+  <a href="https://qdrant.tech/"><img src="https://img.shields.io/badge/Qdrant-Vector%20DB-1F3A5F?style=flat-square&labelColor=0F172A&logo=qdrant&logoColor=DC244C" alt="Qdrant" /></a>
+  <a href="https://ai.google.dev/"><img src="https://img.shields.io/badge/Google-Gemini-1F3A5F?style=flat-square&labelColor=0F172A&logo=googlegemini&logoColor=8E75B2" alt="Google Gemini" /></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Compose-1F3A5F?style=flat-square&labelColor=0F172A&logo=docker&logoColor=2496ED" alt="Docker Compose" /></a>
+</p>
+
+<p>
+  <a href="https://learnhub.id.vn"><strong>Live UI Showcase</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#engineering-highlights">Highlights</a>
+  &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a>
+  &nbsp;·&nbsp;
+  <a href="#getting-started">Quick Start</a>
+  &nbsp;·&nbsp;
+  <a href="#contributions">Contributions</a>
+</p>
+
+</div>
+
+---
 
 Students ask questions inside their class workspace and receive streamed responses grounded
 strictly in trainer-approved materials, linked back to the exact document, chapter, and page.
 Trainers curate materials, generate skill-mapped quizzes, track attendance, and identify
 content gaps; admins manage onboarding, LLM configuration, and system health.
-
-| | |
-|---|---|
-| **Demo** | [learnhub.id.vn](https://learnhub.id.vn) *(UI showcase)* · Full-stack local run via Docker Compose |
-| **Frontend** | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 |
-| **Backend** | Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 · Qdrant |
-| **AI & Retrieval** | Google Gemini · Qdrant vector search · Cross-encoder reranking · Optional web search |
 
 ## Engineering Highlights
 
@@ -110,6 +135,7 @@ course-qa-agent/
 │   ├── tests/         # Pytest test suite
 │   ├── docs/design/   # API and architecture design specifications
 │   └── eval/          # Retrieval evaluation harness and benchmark datasets
+├── docs/assets/       # Repository visual assets
 ├── docker-compose.yml # Full local stack: frontend + backend + PostgreSQL + Qdrant + pgAdmin
 └── README.md
 ```
@@ -206,6 +232,8 @@ Production secrets live strictly in Vercel project settings and the AWS ECS task
 - Frontend architecture & UI guide: [`frontend/README.md`](frontend/README.md)
 - Backend setup & configuration: [`backend/README.md`](backend/README.md)
 - System & feature design specifications: [`frontend/docs/design/`](frontend/docs/design) and [`backend/docs/design/`](backend/docs/design)
+
+<a id="contributions"></a>
 
 ## My Key Contributions (Bùi Trọng Sửu)
 
