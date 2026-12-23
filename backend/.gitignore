@@ -1,0 +1,37 @@
+# Claude Code — personal config, one skills set per machine
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Env — NEVER commit
+.env
+.env.*
+!.env.example
+api_key.md
+/storage/
+
+# Local compose overrides (per-machine CORS origins, dev ports)
+docker-compose.override.yml
+
+# Editor / OS / local tool state
+.vscode/
+.idea/
+.impeccable
+.DS_Store
+Thumbs.db
+graphify-out/
+AGENTS.md
+
+# Local scratch for eval runs
+.eval-scratch/
+
+# Local HuggingFace cache when ~/.cache is not writable
+.hfhome/
+pytest-of-*/
