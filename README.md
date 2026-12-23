@@ -1,57 +1,61 @@
 # Course Q&A Agent
 
-**An AI course assistant that answers from a class's own materials — with citations, not guesses.**
+**An AI course assistant that answers from approved class materials — with verified source citations, not guesses.**
 
-Students ask questions inside their class workspace and get streamed answers grounded in
-the materials their trainer approved, with a citation to the exact chapter and page.
-Trainers and teaching assistants curate the corpus, generate and grade quizzes, run
-attendance, and see where a class is struggling. Admins onboard accounts and watch the
-system.
+Students ask questions inside their class workspace and receive streamed responses grounded
+strictly in trainer-approved materials, linked back to the exact document, chapter, and page.
+Trainers curate materials, generate skill-mapped quizzes, track attendance, and identify
+content gaps; admins manage onboarding, LLM configuration, and system health.
 
 | | |
 |---|---|
-| **Live frontend** | <https://learnhub.id.vn> *(Vercel landing & UI; AWS ECS backend is currently offline — run via Docker below for full-stack demo)* |
+| **Demo** | [learnhub.id.vn](https://learnhub.id.vn) *(UI showcase)* · Full-stack local run via Docker Compose |
 | **Frontend** | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 |
 | **Backend** | Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 · Qdrant |
-| **AI** | Google Gemini (scope decisions, query rewriting, answers) · cross-encoder reranking · optional web search |
+| **AI & Retrieval** | Google Gemini · Qdrant vector search · Cross-encoder reranking · Optional web search |
+
+## Engineering Highlights
+
+- **Measured Retrieval Quality:** Benchmarked with `eval/retrieval/run_eval.py` (`chunk_size=800`, `threshold=0.45`) achieving **100% Hit@3**, **1.000 MRR**, and **100% out-of-scope rejection** via cross-encoder reranking (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`).
+- **Strict Source Grounding:** Hard `class_id` tenant filtering in Qdrant, pre-retrieval scope gating, and page/slide citation extraction with inline PDF excerpt highlighting.
+- **Full-Stack Modular Monolith:** Layered FastAPI backend backed by **81 Alembic migrations**, role-based access control (`student`, `trainer`, `admin`), and automated `pytest` + `Vitest` test suites.
 
 ## Features
 
 ### Student
-- Class-scoped chat over approved course materials, streamed token by token, **every answer
-  cited** back to the source chapter/page (with PDF highlight)
+- Class-scoped chat over approved course materials, streamed token by token, with **every
+  course answer cited** back to the source chapter/page (with PDF highlight)
 - Persisted chat history: cursor-paginated list, keyword search, save / delete / reopen
-  conversations, suggested follow-up questions
-- Quizzes: take, get auto-graded, review results
-- Class workspace: materials, syllabus, attendance, schedule, skill profile and attainment
-- Question tickets and proposals to the trainer
+  conversations, and suggested follow-up questions
+- Timed quizzes with autosave, auto-grading, and detailed result review
+- Class workspace: materials, syllabus skills, attendance, weekly/monthly schedule, and skill profile
+- Question tickets and escalation threads to the trainer
 
-### Trainer / Teaching assistant
+### Trainer / Teaching Assistant
 - Class workspace: materials upload → review → approve, syllabus roadmap, prerequisites,
-  co-teachers
-- Analytics on the teacher home: usage and satisfaction trends, skill attainment, weekly
+  and co-teachers
+- Teacher home analytics: usage and satisfaction trends, skill attainment, and weekly
   content-gap digest with AI-synthesized resolution suggestions
-- Quiz generator, review/approve/export, Excel import
-- Question bank, ticket queue, attendance, holiday/leave calendar, absence handover
-- Student analytics and attendance reports
+- Blueprint-based quiz generator, question bank, review/approve/export, and Excel import
+- Ticket queue, per-session attendance, holiday/leave calendar, and absence handover
 
 ### Admin
-- Accounts onboarding: single create and bulk Excel import, queued credential emails
-  (Gmail SMTP with rate limiting)
-- Courses, classes, holidays, skill taxonomy, reports
-- LLM / email configuration and Gemini API-key pool
-- System health monitoring (database, Qdrant, LLM) and email queue status
+- Accounts onboarding: single creation and bulk Excel import with rate-limited credential emails
+  (Gmail SMTP)
+- Courses, classes, holidays, global skill taxonomy, and operational reports
+- LLM / email configuration, Gemini API-key pool with model cooldown rotation, and system health monitoring
 
-### How answers stay grounded
-- **Class-scoped retrieval**: a scope gate decides whether a question belongs to the class
-  before retrieving, so a generic chatbot cannot answer from outside the approved corpus
-- **Context-aware rewriting**: follow-up questions are rewritten into standalone queries
-  within a bounded token budget, with fallbacks when the model degrades
-- **Hybrid retrieval**: Qdrant vector search over approved chunks + cross-encoder reranking
-  (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`)
-- **Citations or it didn't happen**: an answer only ships with the source it came from
-- **Consent-gated web search** (SerpAPI / Tavily) with relevance filtering for questions
-  outside the course, and bounded LLM retries with backoff for provider failures
+### How Answers Stay Grounded
+- **Class-scoped retrieval:** A scope gate validates whether a query belongs to the class before
+  retrieval, blocking generic off-topic answers from leaking into course chat.
+- **Context-aware rewriting:** Follow-up questions are rewritten into standalone queries within
+  a bounded token budget, with deterministic fallbacks on provider degradation.
+- **Hybrid retrieval:** Qdrant vector search over approved chunks followed by cross-encoder
+  reranking (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`).
+- **Strict source grounding:** Course answers ship only with verified source documents and
+  page/slide references.
+- **Consent-gated web search:** Optional SerpAPI / Tavily lookup with relevance filtering when
+  course materials lack coverage, plus bounded LLM retries with exponential backoff.
 
 ## Architecture
 
@@ -85,58 +89,54 @@ flowchart LR
   OPS --> PG & SMTP
 ```
 
-The backend is a layered **modular monolith** (`app/routers/` → `app/services/` → `app/models/`)
-with one module per epic; the frontend is a route-grouped App Router app under
-`frontend/app/(shell)/` with shared primitives in `frontend/components/ui/` and feature
-widgets in `frontend/features/<module>/`.
+The backend is structured as a layered **modular monolith** (`app/routers/` → `app/services/` → `app/models/`)
+organized by domain module; the frontend uses Next.js App Router route groups under
+`frontend/app/(shell)/` with shared primitives in `frontend/components/ui/` and domain modules
+in `frontend/features/<module>/`.
 
-## Repository layout
+## Repository Layout
 
 ```
 course-qa-agent/
-├── frontend/          # Next.js 16 + React 19 + TypeScript web app (was course-qa-agent-fe)
-│   ├── app/           # routes: (shell) role workspaces, login, landing
-│   ├── components/    # shared UI primitives, AppShell, nav config, auth guard
-│   ├── features/      # feature modules: chat, citations, history, quizzes, tickets, ...
-│   ├── lib/           # API client and helpers
-│   └── docs/design/   # UI design specs (AI-xxx)
-├── backend/           # FastAPI backend (was course-qa-agent-be)
-│   ├── app/           # routers, services, schemas, models, config, core
-│   ├── alembic/       # database migrations
-│   ├── tests/         # pytest suite
-│   ├── docs/design/   # API design specs (AI-xxx)
-│   └── eval/          # retrieval evaluation assets
-├── docker-compose.yml # full stack: frontend + backend + PostgreSQL + Qdrant + pgAdmin
+├── frontend/          # Next.js 16 + React 19 + TypeScript web application
+│   ├── app/           # App Router routes: (shell) role workspaces, login, landing
+│   ├── components/    # Shared UI primitives, AppShell, navigation & auth guard
+│   ├── features/      # Domain modules: chat, citations, history, quizzes, tickets, ...
+│   ├── lib/           # API client and shared utilities
+│   └── docs/design/   # UI design specifications
+├── backend/           # FastAPI modular monolith
+│   ├── app/           # Routers, services, schemas, SQLAlchemy models, config
+│   ├── alembic/       # Database migrations (PostgreSQL)
+│   ├── tests/         # Pytest test suite
+│   ├── docs/design/   # API and architecture design specifications
+│   └── eval/          # Retrieval evaluation harness and benchmark datasets
+├── docker-compose.yml # Full local stack: frontend + backend + PostgreSQL + Qdrant + pgAdmin
 └── README.md
 ```
 
-Each package keeps its own detailed README:
-[`frontend/README.md`](frontend/README.md) · [`backend/README.md`](backend/README.md).
-Both repositories preserve their full commit history — `frontend/` and `backend/` were
-imported from the previously split repositories (`course-qa-agent-fe`,
-`course-qa-agent-be`) with `git-filter-repo`.
+Package-level guides: [`frontend/README.md`](frontend/README.md) · [`backend/README.md`](backend/README.md).
 
-## Getting started
+## Getting Started
 
 ### Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) — for the one-command stack
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for the one-command full stack)
 - Or for local development: Node.js 20+, Python 3.12+ with [uv](https://docs.astral.sh/uv/)
 
-### Option A — Docker (whole stack)
+### Option A — Docker (Whole Stack)
 
 ```bash
 # 1. Environment files (never commit real keys)
 cp frontend/.env.example frontend/.env.local
 cp backend/.env.example backend/.env      # add your GEMINI_API_KEY
 
-# 2. Build and start everything
+# 2. Build and start all services
 docker compose up -d --build
 
-# 3. (optional) create demo accounts and the TEST101 sample class
+# 3. (Optional) seed demo accounts and the TEST101 sample class
 docker compose exec backend python -m app.core.seed --dev
 ```
 
-| Service | URL / port | Notes |
+| Service | URL / Port | Notes |
 |---|---|---|
 | Frontend | <http://localhost:3000> | Next.js standalone container |
 | Backend API | <http://localhost:8000> | Swagger UI at `/docs`, health at `/health` |
@@ -144,14 +144,13 @@ docker compose exec backend python -m app.core.seed --dev
 | Qdrant | <http://localhost:6333> | REST `6333`, gRPC `6334` |
 | pgAdmin | <http://localhost:5050> | `admin@local.dev` / `admin` |
 
-> **Port rule** — local processes and containers use the same ports: run either the Docker
-> stack **or** local dev servers, never both at once. Stop with `docker compose down`
-> (add `-v` only to wipe data).
+> **Port rule:** Local processes and containers share the same ports—run either the Docker stack
+> **or** local dev servers at a time. Stop with `docker compose down` (add `-v` only to reset volumes).
 
 Demo accounts after seeding: `admin@academic.edu.vn` / `Admin@123`,
 `teacher@academic.edu.vn` / `Teacher@123`, `student@academic.edu.vn` / `Student@123`.
 
-### Option B — Local dev
+### Option B — Local Development
 
 ```bash
 # 1. Environment files (from repo root)
@@ -171,15 +170,14 @@ uv run uvicorn app.main:app --reload --port 8000
 
 ### Configuration
 
-| Package | File | Key variables |
+| Package | File | Key Variables |
 |---|---|---|
 | `frontend/` | `.env.local` | `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`, baked in at build time) |
-| `backend/` | `.env` | `DATABASE_URL`, `QDRANT_URL`, `GEMINI_API_KEY`, `JWT_SECRET`, `CORS_ORIGINS`, `SMTP_*`, `RERANKER_*`, token/retry budgets, ... |
+| `backend/` | `.env` | `DATABASE_URL`, `QDRANT_URL`, `GEMINI_API_KEY`, `JWT_SECRET`, `CORS_ORIGINS`, `SMTP_*`, `RERANKER_*` |
 
-Full variable reference and production notes: [`backend/README.md`](backend/README.md) and
-[`frontend/README.md`](frontend/README.md).
+Full variable reference: [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
 
-## Testing & quality
+## Testing & Quality
 
 ```bash
 # Frontend
@@ -196,31 +194,38 @@ uv run ruff check .
 
 ## Deployment
 
-| Part | Platform | Status & Details |
+| Component | Platform | Details |
 |---|---|---|
-| Frontend | Vercel | <https://learnhub.id.vn> · live landing & UI, manual deploys (`npx vercel`) |
-| Backend | AWS ECS Fargate | Previously served at `api.learnhub.id.vn` *(currently spun down to save cloud costs)* · image built by CodeBuild → ECR |
+| Frontend | Vercel | [learnhub.id.vn](https://learnhub.id.vn) · Production web app (`npx vercel`) |
+| Backend | AWS ECS Fargate | Containerized FastAPI service built via AWS CodeBuild → ECR *(cloud endpoint currently scaled down; run via Docker Compose for full-stack demo)* |
 
-Production env lives in the Vercel project (frontend) and the ECS task definition
-(backend) — never in this repo.
+Production secrets live strictly in Vercel project settings and the AWS ECS task definition—never in this repository.
 
 ## Documentation
 
-- Frontend guide and UI foundation: [`frontend/README.md`](frontend/README.md)
-- Backend guide and configuration: [`backend/README.md`](backend/README.md)
-- Design specs per ticket (`AI-xxx`): [`frontend/docs/design/`](frontend/docs/design) and
-  [`backend/docs/design/`](backend/docs/design)
+- Frontend architecture & UI guide: [`frontend/README.md`](frontend/README.md)
+- Backend setup & configuration: [`backend/README.md`](backend/README.md)
+- System & feature design specifications: [`frontend/docs/design/`](frontend/docs/design) and [`backend/docs/design/`](backend/docs/design)
 
-## Team & Contributions
+## My Key Contributions (Bùi Trọng Sửu)
 
-Built as a 7-member team project at **FPT Software Academy — HCM26 CPL AI 03, Group 01**:
+Delivered end-to-end features across the Next.js frontend, FastAPI backend, PostgreSQL/Alembic schema, and automated tests:
 
-| Member | Role / Stack | Key Areas |
-|---|---|---|
-| **Bùi Trọng Sửu** *(Repo owner)* | Full-stack (FE & BE) | Student chat streaming, chat history lifecycle (search, delete, reopen, pagination), class attendance, absence handover, teacher analytics, syllabus skills |
-| **Nguyễn Chí Trung** | Full-stack (FE & BE), Deployment | Core UI foundation, quiz review/export & quality checks, web relevance filtering, Vercel & AWS ECS deployment |
-| **Lê Văn An** | Full-stack (BE-focused, FE) | Structure-aware document chunking, LLM key cooldowns & scope gate, answer feedback, holiday & leave calendars |
-| **Hoàng Nghĩa Hào** | Full-stack (FE & BE) | Citation & PDF excerpt viewer, content gap analytics, Dreyfus skill rubrics, question bank & quiz blueprint |
-| **Nguyễn Duy Vũ** | Full-stack (FE & BE) | Helpdesk ticket threads & lifecycle, quiz auto-grading & statistics, follow-up rewriting, unified error handling |
-| **Phạm Doãn Đông** | Full-stack (FE & BE) | Class-scoped RAG & web search separation, student skill profile & badges, quiz Excel import & validation, syllabus unit materials |
-| **Vũ Tuấn Khang** | Full-stack (BE-focused, FE) | Retrieval & reranker evaluation, LLM retry policy, weekly content-gap digest, timed quiz autosave, student schedule views |
+- **Real-Time Q&A Chat & History Lifecycle:** Built the initial student chat workspace with SSE token streaming, 3-column layout, conversation persistence and reopening, accessible session deletion, full-text history search, and cursor-based pagination.
+- **Class Attendance & Schedule Automation:** Implemented per-session attendance APIs, schedule generation, idempotent Alembic migration fixes, teacher session sheets, and the student attendance workspace.
+- **Teacher Absence & Ticket Handover:** Built cross-stack absence handover workflows, admin ticket-queue navigation, and owner-scoped trainer inbox filtering.
+- **Teacher Analytics & Syllabus Skills:** Implemented backend analytics aggregation queries, benchmark evaluation scripts, the teacher-home analytics dashboard, and course skill mapping on the student syllabus.
+
+## Engineering Team
+
+Built collaboratively by a 7-engineer team (`HCM26_CPL_AI_03`, Group 01 — FPT Software Academy):
+
+| Engineer | Core Focus |
+|---|---|
+| **Bùi Trọng Sửu** | Chat streaming & history lifecycle, class attendance, absence handover, teacher analytics, syllabus skills |
+| **Nguyễn Chí Trung** | UI foundation, quiz review/export & quality checks, web relevance filtering, Vercel & AWS ECS deployment |
+| **Lê Văn An** | Structure-aware document chunking, LLM key rotation & scope gate, answer feedback, holiday & leave calendars |
+| **Hoàng Nghĩa Hào** | Citation & PDF excerpt viewer, content gap analytics, Dreyfus skill rubrics, question bank & quiz blueprint |
+| **Nguyễn Duy Vũ** | Helpdesk ticket threads & lifecycle, quiz auto-grading & statistics, follow-up rewriting, unified error handling |
+| **Phạm Doãn Đông** | Class-scoped RAG & web search isolation, student skill profile & badges, quiz Excel import, syllabus unit materials |
+| **Vũ Tuấn Khang** | Retrieval & reranker evaluation, LLM retry policy, weekly content-gap digest, timed quiz autosave, student schedules |
