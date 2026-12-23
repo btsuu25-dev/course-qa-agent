@@ -211,25 +211,16 @@ Production env lives in the Vercel project (frontend) and the ECS task definitio
 - Design specs per ticket (`AI-xxx`): [`frontend/docs/design/`](frontend/docs/design) and
   [`backend/docs/design/`](backend/docs/design)
 
-## My Role & Key Contributions
+## Team & Contributions
 
-Built collaboratively as a team project at **FPT Software Academy — HCM26 CPL AI 03, Group 01**,
-delivered iteratively through Jira epic tickets (`AI-xxx`) documented in the design specs above.
-Across both frontend and backend (API contracts, SQLAlchemy/Alembic migrations, FastAPI
-services/routers, Next.js UI, and automated tests), my primary contributions include:
+Built as a 7-member team project at **FPT Software Academy — HCM26 CPL AI 03, Group 01**:
 
-- **Student Chat Interface & Streaming**: Implemented the initial student chat interface with SSE
-  token streaming and redesigned the 3-column chat layout.
-- **Chat History Lifecycle (`AI-95`, `AI-97`, `AI-99`, `AI-101`, `AI-185`)**: Delivered full-stack
-  session persistence, conversation reopening with `session_id` stream wiring, accessible delete
-  confirmation with active session reset, full-text history search, and cursor-based pagination.
-- **Class Attendance & Schedule Generation (`AI-136`)**: Built per-session attendance APIs, schedule
-  generation, idempotent Alembic migration fixes, teacher attendance tab & session sheet, and
-  student attendance workspace with class filtering.
-- **Teacher Absence & Ticket Handover (`AI-158`)**: Implemented backend and frontend handover
-  workflows for absent teachers, admin ticket queue navigation, and owner-scoped trainer inbox
-  filtering.
-- **Teacher Analytics (`AI-214`)**: Implemented backend analytics aggregation queries, benchmark
-  evaluation scripts, and the teacher home analytics card UI.
-- **Skills on Syllabus (`AI-209`)**: Exposed skill descriptions in the class skill payload and
-  displayed course-delivered skills on the student syllabus view.
+| Member | Role / Stack | Key Areas |
+|---|---|---|
+| **Bùi Trọng Sửu** *(Repo owner)* | Full-stack (FE & BE) | Student chat streaming, chat history lifecycle (search, delete, reopen, pagination), class attendance, absence handover, teacher analytics, syllabus skills |
+| **Nguyễn Chí Trung** | Full-stack (FE & BE), Deployment | Core UI foundation, quiz review/export & quality checks, web relevance filtering, Vercel & AWS ECS deployment |
+| **Lê Văn An** | Full-stack (BE-focused, FE) | Structure-aware document chunking, LLM key cooldowns & scope gate, answer feedback, holiday & leave calendars |
+| **Hoàng Nghĩa Hào** | Full-stack (FE & BE) | Citation & PDF excerpt viewer, content gap analytics, Dreyfus skill rubrics, question bank & quiz blueprint |
+| **Nguyễn Duy Vũ** | Full-stack (FE & BE) | Helpdesk ticket threads & lifecycle, quiz auto-grading & statistics, follow-up rewriting, unified error handling |
+| **Phạm Doãn Đông** | Full-stack (FE & BE) | Class-scoped RAG & web search separation, student skill profile & badges, quiz Excel import & validation, syllabus unit materials |
+| **Vũ Tuấn Khang** | Full-stack (BE-focused, FE) | Retrieval & reranker evaluation, LLM retry policy, weekly content-gap digest, timed quiz autosave, student schedule views |
