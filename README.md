@@ -10,8 +10,7 @@ system.
 
 | | |
 |---|---|
-| **Live app** | <https://learnhub.id.vn> |
-| **Live API** | <https://api.learnhub.id.vn> (health: `/health`, OpenAPI: `/docs`) |
+| **Live frontend** | <https://learnhub.id.vn> *(Vercel landing & UI; AWS ECS backend is currently offline — run via Docker below for full-stack demo)* |
 | **Frontend** | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 |
 | **Backend** | Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 · Qdrant |
 | **AI** | Google Gemini (scope decisions, query rewriting, answers) · cross-encoder reranking · optional web search |
@@ -155,12 +154,16 @@ Demo accounts after seeding: `admin@academic.edu.vn` / `Admin@123`,
 ### Option B — Local dev
 
 ```bash
-# Frontend (http://localhost:3000)
+# 1. Environment files (from repo root)
+cp frontend/.env.example frontend/.env.local
+cp backend/.env.example backend/.env      # add your GEMINI_API_KEY
+
+# 2. Frontend (http://localhost:3000)
 cd frontend && npm ci && npm run dev
 
-# Backend (http://localhost:8000) — see backend/ for the full steps
+# 3. Backend (http://localhost:8000) — see backend/README.md for full details
 cd backend && uv sync
-docker start course-qa-postgres course-qa-qdrant   # infra from backend/docker-compose.yml
+docker compose up -d postgres qdrant      # starts Postgres & Qdrant from backend/docker-compose.yml
 uv run alembic upgrade head
 uv run python -m app.core.seed --dev
 uv run uvicorn app.main:app --reload --port 8000
@@ -193,10 +196,10 @@ uv run ruff check .
 
 ## Deployment
 
-| Part | Platform | Details |
+| Part | Platform | Status & Details |
 |---|---|---|
-| Frontend | Vercel | <https://learnhub.id.vn> · manual deploys (`npx vercel`) |
-| Backend | AWS ECS Fargate | <https://api.learnhub.id.vn> · image built by CodeBuild → ECR, task definition carries env |
+| Frontend | Vercel | <https://learnhub.id.vn> · live landing & UI, manual deploys (`npx vercel`) |
+| Backend | AWS ECS Fargate | Previously served at `api.learnhub.id.vn` *(currently spun down to save cloud costs)* · image built by CodeBuild → ECR |
 
 Production env lives in the Vercel project (frontend) and the ECS task definition
 (backend) — never in this repo.
@@ -208,7 +211,25 @@ Production env lives in the Vercel project (frontend) and the ECS task definitio
 - Design specs per ticket (`AI-xxx`): [`frontend/docs/design/`](frontend/docs/design) and
   [`backend/docs/design/`](backend/docs/design)
 
-## Context
+## My Role & Key Contributions
 
-Built as a team project at **FPT Software Academy — HCM26 CPL AI 03, Group 01**, delivered
-iteratively through Jira epic tickets (`AI-xxx`) documented in the design specs above.
+Built collaboratively as a team project at **FPT Software Academy — HCM26 CPL AI 03, Group 01**,
+delivered iteratively through Jira epic tickets (`AI-xxx`) documented in the design specs above.
+Across both frontend and backend (API contracts, SQLAlchemy/Alembic migrations, FastAPI
+services/routers, Next.js UI, and automated tests), my primary contributions include:
+
+- **Student Chat Interface & Streaming**: Implemented the initial student chat interface with SSE
+  token streaming and redesigned the 3-column chat layout.
+- **Chat History Lifecycle (`AI-95`, `AI-97`, `AI-99`, `AI-101`, `AI-185`)**: Delivered full-stack
+  session persistence, conversation reopening with `session_id` stream wiring, accessible delete
+  confirmation with active session reset, full-text history search, and cursor-based pagination.
+- **Class Attendance & Schedule Generation (`AI-136`)**: Built per-session attendance APIs, schedule
+  generation, idempotent Alembic migration fixes, teacher attendance tab & session sheet, and
+  student attendance workspace with class filtering.
+- **Teacher Absence & Ticket Handover (`AI-158`)**: Implemented backend and frontend handover
+  workflows for absent teachers, admin ticket queue navigation, and owner-scoped trainer inbox
+  filtering.
+- **Teacher Analytics (`AI-214`)**: Implemented backend analytics aggregation queries, benchmark
+  evaluation scripts, and the teacher home analytics card UI.
+- **Skills on Syllabus (`AI-209`)**: Exposed skill descriptions in the class skill payload and
+  displayed course-delivered skills on the student syllabus view.
